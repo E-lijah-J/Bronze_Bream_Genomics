@@ -1,0 +1,977 @@
+#####MASTER SCRIPT WITH NOTES#######
+#####BRONZE_BREAM_PROJECT_2024######
+#####AUTHOR: ELIJAH M. JULE#########
+#####Server: CHPC ##################
+
+### 1. Raw reads, after being taken out of sample directories and renamed, are quality checked with FastQC:
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N fastqQC
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=48:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/FastQC_Reports/Unmapped_raw_reads_reports/Raw_reads_report.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/FastQC_Reports/Unmapped_raw_reads_reports/Raw_reads_report.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Unmapped_raw_reads
+
+/apps/chpc/bio/FastQC/0.11.9/fastqc *fq.gz -o /mnt/lustre/users/ejule/Bronze_Bream_Project/FastQC_Reports/Unmapped_raw_reads_reports --threads 120
+
+### 2. FastQC reports are collated into one report with MultiQC:
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N MultiQC
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=5:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/MultiQC_Reports/Unmapped_raw_reads_reports/MultiQC.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/MultiQC_Reports/Unmapped_raw_reads_reports/MultiQC.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/FastQC_Reports/Unmapped_raw_reads_reports
+
+/apps/chpc/bio/anaconda3-2020.02/envs/multiqc/bin/multiqc /mnt/lustre/users/ejule/Bronze_Bream_Project/FastQC_Reports/Unmapped_raw_reads_reports -o /mnt/lustre/users/ejule/Bronze_Bream_Project/MultiQC_Reports/Unmapped_raw_reads_reports
+
+### 3. Reads are trimmed at a Q>28 using trimmomatic:
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N Trimmomatic
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=48:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Trimmomatic/Trimmomatic.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Trimmomatic/Trimmomatic.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za 
+
+module add chpc/BIOMODULES
+module add trimmomatic/0.36
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Unmapped_raw_reads
+for infile in *_1.fq.gz
+ do
+ base=$(basename ${infile} _1.fq.gz)
+
+/apps/chpc/bio/trimmomatic/0.36/bin/trimmomatic PE -threads 120 -phred33 ${infile} ${base}_2.fq.gz /mnt/lustre/users/ejule/Bronze_Bream_Project/Trimmomatic/${base}_1.trim.fq.gz /mnt/lustre/users/ejule/Bronze_Bream_Project/Trimmomatic/${base}_1un.trim.fq.gz /mnt/lustre/users/ejule/Bronze_Bream_Project/Trimmomatic/${base}_2.trim.fq.gz /mnt/lustre/users/ejule/Bronze_Bream_Project/Trimmomatic/${base}_2un.trim.fq.gz -trimlog /mnt/lustre/users/ejule/Bronze_Bream_Project/Trimmomatic/trim.log HEADCROP:10 SLIDINGWINDOW:4:28 MINLEN:40 
+
+done
+
+### 4. Trimmed reads are moved to new directory and quality checked with FastQC:
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N fastqQC
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=48:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/FastQC_Reports/Trimmed_raw_reads_reports/Raw_reads_report.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/FastQC_Reports/Trimmed_raw_reads_reports/Raw_reads_report.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Trimmed_raw_reads 
+
+/apps/chpc/bio/FastQC/0.11.9/fastqc *fq.gz -o /mnt/lustre/users/ejule/Bronze_Bream_Project/FastQC_Reports/Trimmed_raw_reads_reports --threads 120
+
+### 5. FastQC reports are collated into one report with MultiQC:
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N MultiQC
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=5:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/MultiQC_Reports/Trimmed_raw_reads_reports/MultiQC.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/MultiQC_Reports/Trimmed_raw_reads_reports/MultiQC.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/FastQC_Reports/Trimmed_raw_reads_reports
+
+/apps/chpc/bio/anaconda3-2020.02/envs/multiqc/bin/multiqc /mnt/lustre/users/ejule/Bronze_Bream_Project/FastQC_Reports/Trimmed_raw_reads_reports -o /mnt/lustre/users/ejule/Bronze_Bream_Project/MultiQC_Reports/Trimmed_raw_reads_reports
+
+### 6. Nulcear reference genome is moved into the same directory as the trimmed reads and indexed:
+
+### 6.1 Enter an interactive session and navigate the directory of where the genome is located: 
+qsub -I -P CBBI1661 -q smp -l select=1:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+
+### 6.2 Index the reference genome:
+module add chpc/BIOMODULES
+module add bwa/0.7.17
+/apps/chpc/bio/bwa/0.7.17/bwakit/bwa index /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/pachymetopon_grande_nuclear_genome_polished.fasta
+
+### 6.3 To get the .fai file: 
+module add chpc/BIOMODULES
+module add samtools/1.6
+/apps/chpc/bio/samtools/1.6/bin/samtools faidx pachymetopon_grande_nuclear_genome_polished.fasta
+
+### 7. Mapping done to modified (mtDNA removed) nuclear reference genome:
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N Mapping
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=48:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/log_nSA.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/log_nSA.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+module add chpc/BIOMODULES
+module add bwa/0.7.17
+module add samtools/1.6
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads
+for infile in *_1.trim.fq.gz
+ do
+ base=$(basename ${infile} _1.trim.fq.gz)
+
+/apps/chpc/bio/bwa/0.7.17/bwakit/bwa mem /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/pachymetopon_grande_nuclear_genome_polished.fasta ${infile} ${base}_2.trim.fq.gz -t 120 | /apps/chpc/bio/samtools/1.6/bin/samtools view -1 - > ${base}_nSA.bam
+
+done
+
+### 8. These new mapped BAM files were then merged to remove duplicates:
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N Merging
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=15:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/Merged_bams/log_nSA.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/Merged_bams/log_nSA.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+module add chpc/BIOMODULES
+module add samtools/1.6
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads
+for infile in *_nSA.bam
+ do
+ base=$(basename ${infile} _nSA.bam)
+
+/apps/chpc/bio/samtools/1.6/bin/samtools merge -@ 120 --reference /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/pachymetopon_grande_nuclear_genome_polished.fasta /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/Merged_bams/${base}_nSA.bam ${infile} ${base}_nSA.bam
+
+done
+
+### 9. An interative session was used to manually merge files of samples sequenced again on different lanes. Example of how merging was conducted:
+
+/apps/chpc/bio/samtools/1.6/bin/samtools merge -@ 120 --reference /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/pachymetopon_grande_nuclear_genome_polished.fasta S106_BB27_nSA.bam S106_BB27_L01_B5GPACopjvRABAA-549_nSA.bam S106_BB27_L02_B5GPACopjvRABAA-549_nSA.bam
+
+### 10.1 Flagstats of the merged BAM files were retrieved: 
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=2:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N Flagstat_Single
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=6:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Flagstat_output/log_flagstat.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Flagstat_output/log_flagstat.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+module add chpc/BIOMODULES
+module add samtools/1.6
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/Merged_bams
+
+bam_files="*.bam"
+
+for bam in ${bam_files}; do /apps/chpc/bio/samtools/1.6/bin/samtools flagstat ${bam} > /mnt/lustre/users/ejule/Bronze_Bream_Project/Flagstat_output/${bam}.flagstat; done
+
+### 10.2 Calculation of coverage depth of bam files was done: 
+
+for bam_file in *.bam; do
+    echo "Processing $bam_file"
+    /apps/chpc/bio/samtools/1.6/bin/samtools depth -a "$bam_file" | awk '{c++; s+=$3} END {if (c > 0) print "Average depth for '"$bam_file"':", s/c; else print "No coverage for '"$bam_file"'"}'
+done
+
+### 11. All flagstat files were then collated into a single table to evaluate mapping success: 
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=2:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N Flagstat_Multiple_Table
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=4:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Flagstat_output/log_multi_flagstat.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Flagstat_output/log_multi_flagstat.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+module add chpc/BIOMODULES
+module add samtools/1.6
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Flagstat_output
+
+output_file="flagstat_summary.csv"
+
+echo -e "File Name,Properly Paired Count,Properly Paired Percentage,Mapped Count,Mapped Percentage" > "$output_file"
+
+for file in *.flagstat; do
+    properly_paired_count=$(grep "properly paired" "$file" | awk '{print $1}')
+    properly_paired_percentage=$(grep "properly paired" "$file" | awk -F'[(]' '{print $2}' | awk '{print $1}' | tr -d ' :')
+
+    mapped_count=$(grep "mapped (" "$file" | awk '{print $1}')
+    mapped_percentage=$(grep "mapped (" "$file" | awk -F'[(]' '{print $2}' | awk '{print $1}' | tr -d ' :')
+
+    echo -e "$file,$properly_paired_count,$properly_paired_percentage,$mapped_count,$mapped_percentage" >> "$output_file"
+done
+
+cat "$output_file"
+
+### 12. Merged BAM files next were collated to sort the reads through names and sizes: 
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N Collating
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=24:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Collated_bams/log_nSA.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Collated_bams/log_nSA.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+module add chpc/BIOMODULES
+module add samtools/1.6
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/Merged_bams
+
+for infile in *.bam
+
+ do
+ base=$(basename ${infile} .bam)
+ 
+ /apps/chpc/bio/samtools/1.6/bin/samtools collate --output-fmt BAM -@ 120 --reference /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/Sparus_aurata_nuclear_genome.fna ${infile} /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Collated_bams/${base}_collated
+
+ done
+
+### 13. Collated BAMs were next fixmated to receive duplicate tags: 
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N fixmating
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=16:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Projects/Bams/Fixmated_bams/log.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Fixmated_bams/log.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+module add chpc/BIOMODULES
+module add samtools/1.6
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Collated_bams
+
+for infile in *_collated.bam 
+
+ do
+ base=$(basename ${infile} _collated.bam)
+ 
+ /apps/chpc/bio/samtools/1.6/bin/samtools fixmate -m -O bam -@ 120 --reference /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/Sparus_aurata_nuclear_genome.fna ${infile} /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Fixmated_bams/${base}_fixmated.bam
+
+ done
+
+### 14. Subsequent fixmated BAMs had their reads sorted into the chromosomes: 
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N Sorting
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=7:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Sorted_bams/log.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Sorted_bams/log.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+module add chpc/BIOMODULES
+module add samtools/1.6
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Fixmated_bams
+
+for infile in *_fixmated.bam 
+
+ do
+ base=$(basename ${infile} _fixmated.bam)
+ 
+ /apps/chpc/bio/samtools/1.6/bin/samtools sort -@ 120 -O BAM --reference /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/Sparus_aurata_nuclear_genome.fna ${infile} -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Sorted_bams/${base}_sorted.bam
+
+ done
+
+### 15. Duplicates were then marked: 
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N Markdup
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=5:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Markdup_bams/log.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Markdup_bams/log.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+module add chpc/BIOMODULES
+module add samtools/1.6
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Sorted_bams
+
+for infile in *_sorted.bam 
+
+ do
+ base=$(basename ${infile} _sorted.bam)
+ 
+ /apps/chpc/bio/samtools/1.6/bin/samtools markdup -s -O BAM -@ 120 --reference /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/Sparus_aurata_nuclear_genome.fna ${infile} /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Markdup_bams/${base}_markdup.bam
+
+ done
+
+### 16. Read groups were then added to the samples: 
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=2:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N RG_adding
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=15:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/RG_bams/log.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/RG_bams/log.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+module add chpc/BIOMODULES
+module add picard.0/3.0.0
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/Markdup_bams
+
+for infile in *_markdup.bam; do base=$(basename ${infile} _markdup.bam); /apps/chpc/bio/picard/3.0.0/picard.0 AddOrReplaceReadGroups I=${infile} O=/mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/RG_bams/${base}_RG.bam RGID=${base} RGLB=libH1 RGPL=DNBseq RGPU=FC1 RGSM=${base}; done
+
+### 17. Variants were then called from all the samples using freebayes:
+
+#!/bin/bash
+### Select 1 nodes with 12 CPUs
+#PBS -l select=1:ncpus=12:mpiprocs=12:nodetype=haswell_reg
+### Job Name
+#PBS -N SNP_Call_long
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=144:00:00
+#PBS -q seriallong
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Variant_calling/SNPs/log.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Variant_calling/SNPs/log.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+module add chpc/BIOMODULES
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Bams/RG_bams/
+
+/apps/chpc/bio/freebayes-1.3.6/freebayes -f /mnt/lustre/users/ejule/Bronze_Bream_Project/Mapped_reads/Sparus_aurata_nuclear_genome.fna -b *.bam -v /mnt/lustre/users/ejule/Bronze_Bream_Project/Variant_calling/SNPs/Samples_freebayes_long.vcf.gz
+
+### 18. Subsequent SNPs were then filtered to remove loci with more than 20% missing data, variants that have a minor allele frequency of less than 0.05, any variant type that is not a SNP and any SNP that is not biallelic: 
+
+#!/bin/bash
+### Select 5 nodes with 24 CPUs
+#PBS -l select=5:ncpus=24:mpiprocs=24:nodetype=haswell_reg
+### Job Name
+#PBS -N SNP_Filtering
+### Project code
+#PBS -P CBBI1661
+#PBS -l walltime=24:00:00
+#PBS -q normal
+#PBS -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Variant_calling/Filtered_SNPs/log.out
+#PBS -e /mnt/lustre/users/ejule/Bronze_Bream_Project/Variant_calling/Filtered_SNPs/log.err
+### Send email on abort, begin and end
+#PBS -m abe
+### Specify mail recipient
+#PBS -M u21632652@tuks.co.za
+
+module add chpc/BIOMODULES
+module add bcftools/1.9
+
+NP=`cat ${PBS_NODEFILE} | wc -l`
+
+cd /mnt/lustre/users/ejule/Bronze_Bream_Project/Variant_calling/SNPs
+
+/apps/chpc/bio/bcftools/1.9/bin/bcftools view --threads 24 -O z -e 'F_MISSING>0.2 || MAF<0.05' --types snps -m2 -M2 Samples_freebayes_long.vcf.gz -o /mnt/lustre/users/ejule/Bronze_Bream_Project/Variant_calling/Filtered_SNPs/Samples_freebayes_long_filtered.vcf.gz
+
+### 19. The subsequent vcf file had the samples checked for relatedness to identify any bias:
+
+/apps/chpc/bio/plink/2.0/bin/plink2 --vcf Samples_long_filtered.vcf --make-bed --out first_plink_output --allow-extra-chr # the allow-extra-chr argumment is because of the contigs present in my reference genome
+/apps/chpc/bio/plink/2.0/bin/plink2 --bfile first_plink_output --make-king-table --out relatedness_results --allow-extra-chr
+
+### 20.1 If relatedness values are high enough to consider samples somewhat related (>0.1) then one of the individuals may have to be removed or analysed differently. This was not the case so we proceeded 
+
+### 20.2 Calculating density of SNPs across the genome:
+
+# Load libraries
+library(vcfR)
+library(ggplot2)
+
+# Load the VCF file (replace with your actual file path)
+vcf <- read.vcfR("/mnt/lustre/users/ejule/Bronze_Bream_Project/R_analysis/Samples_long_filtered.vcf")
+
+# Extract SNP positions from the VCF file
+snp_positions <- as.numeric(vcf@fix[, "POS"])  # Get SNP positions from the VCF
+
+# Define parameters
+window_size <- 100000  # Adjust window size as necessary
+genome_length <- max(snp_positions)  # Get the length of the genome
+
+# Create a sequence of positions for the windows
+window_starts <- seq(1, genome_length, by = window_size)
+window_ends <- window_starts + window_size - 1
+
+# Create a data frame to store SNP counts for each window
+snp_density <- data.frame(Start = window_starts, End = window_ends, SNPs_per_window = NA)
+
+# Count SNPs in each window
+for (i in 1:nrow(snp_density)) {
+  snp_density$SNPs_per_window[i] <- sum(snp_positions >= snp_density$Start[i] & 
+                                          snp_positions <= snp_density$End[i])
+}
+
+# Create a Position column for plotting
+snp_density$Position <- snp_density$Start + (window_size / 2)  # Midpoint of the window
+
+# Plot SNP density as a bar plot with colors
+Bar_snp_density_plot <- ggplot(snp_density, aes(x = Position, y = SNPs_per_window, fill = SNPs_per_window)) + 
+  geom_bar(stat = "identity") +  # Use bar plot
+  scale_fill_gradient(low = "blue", high = "red") +  # Color gradient
+  labs(title = "SNP Density Across Genome", 
+       x = "Position", 
+       y = "SNP Density") +
+  theme_minimal() +
+  theme(legend.position = "none")  # Hide legend if not needed
+
+ggsave("Bar_snp_density_plot.png", plot = Bar_snp_density_plot, width = 20, height = 8, dpi = 300)
+
+# Plot SNP density as an area plot with colors
+Colour_snp_density_plot <- ggplot(snp_density, aes(x = Position, y = SNPs_per_window, fill = SNPs_per_window)) + 
+  geom_area() +  # Use area plot
+  scale_fill_gradient(low = "blue", high = "red") +  # Color gradient
+  labs(title = "SNP Density Across Genome", 
+       x = "Position", 
+       y = "SNP Density") +
+  theme_minimal() +
+  theme(legend.position = "none")  # Hide legend if not needed
+
+ggsave("Colour_snp_density_plot.png", plot = Colour_snp_density_plot, width = 20, height = 8, dpi = 300)  
+
+### 20.3 Calculating percentage of missing data per SNP and individual:
+
+/apps/chpc/bio/vcftools/0.1.15/bin/vcftools --vcf Samples_long_filtered.vcf --missing-site --out missing_per_snp
+
+/apps/chpc/bio/vcftools/0.1.15/bin/vcftools --vcf Samples_long_filtered.vcf --missing-indv --out missing_per_individual
+
+# Load libraries
+library(dplyr)
+library(tidyr)
+
+setwd("G:/Other computers/Lent laptop (Accer)/Documents/School_2024/GTK703/Genomic_diversity&structure")
+
+# Read the missing data files
+individual_missing <- read.table("missing_per_individual.imiss", header = TRUE)
+snp_missing <- read.table("missing_per_snp.lmiss", header = TRUE)
+
+# Calculate percentage of missing data per individual
+individual_missing <- individual_missing %>%
+  mutate(percentage_missing = F_MISS * 100)  # Convert fraction to percentage
+
+# Calculate the average across samples 
+average_per_INDV <- mean(individual_missing$percentage_missing)
+
+# View results
+print(average_per_INDV)
+
+# Optionally, save the results to a new file
+write.table(individual_missing, "individual_missing_percentage.txt", sep = "\t", row.names = FALSE, quote = FALSE)
+
+# Calculate percentage missing per SNP
+snp_missing <- snp_missing %>%
+  mutate(percentage_missing = F_MISS * 100)  # Convert fraction to percentage
+
+# Calculate the average across SNPs
+average_per_SNP <- mean(snp_missing$percentage_missing)
+
+# View results
+print(average_per_SNP)
+
+### 21. To get a global view of the data a PCA was construsted using PLINK v2.0:
+
+# To make the PCA data
+/apps/chpc/bio/plink/2.0/bin/plink2 --vcf Samples_long_filtered.vcf --make-bed --out your_data_binary --allow-extra-chr
+/apps/chpc/bio/plink/2.0/bin/plink2 --bfile your_data_binary --freq --out allele_frequencies --allow-extra-chr
+/apps/chpc/bio/plink/2.0/bin/plink2 --bfile your_data_binary --pca 10 --out your_data_PCA --allow-extra-chr --read-freq allele_frequencies.afreq --set-missing-var-ids @:#
+
+# Look inside eigenvec file to make sure columns are placed correctly and shift if not  
+# Load necessary library
+library(ggplot2)
+library(ggrepel)
+library(adegenet)
+library(readxl)
+library(dartR)
+
+# Load PCA results
+pca_data <- read.table("your_data_PCA.eigenvec", header = FALSE)
+
+# Assign column names for easier reference
+colnames(pca_data) <- c("ID", paste0("PC", 1:10))  # Adjust number of PCs as needed #later ask Ai to disregard first column
+
+# Visualize the PCA results without any grouping
+ggplot(pca_data, aes(x = PC1, y = PC2)) +
+  geom_point() +
+  labs(title = "PCA Plot", x = "Principal Component 1", y = "Principal Component 2") +
+  theme_minimal()
+
+#Make PCA with sample names
+ggplot(pca_data, aes(x = as.numeric(PC1), y = as.numeric(PC2), label = ID)) +  # Use label = ID to include sample names
+  geom_point() +
+  geom_text_repel(size = 3, max.overlaps = 20) +  # Use geom_text_repel to avoid overlapping labels
+  labs(title = "PCA Plot", x = "Principal Component 1", y = "Principal Component 2") +
+  theme_minimal()
+
+# Alternative path:
+
+metadata <- read_excel("Bronze_bream_metadata.xlsx")
+
+pca_data <- read.table("your_data_PCA.eigenvec", header = FALSE)
+
+# Move sample names from the second column to the first column
+pca_data <- pca_data[, c(2, 1, 3:ncol(pca_data))]  # Move the second column to the first
+
+# Assign column names
+colnames(pca_data) <- c("Sample_ID", paste0("PC", 1:10))  # Adjust number of PCs as needed
+
+merged_data <- merge(pca_data, metadata, by = "Sample_ID")
+
+# PCA plot colored by Location
+ggplot(merged_data, aes(x = PC1, y = PC2, color = Location, label = Sample_ID)) +
+  geom_point(size = 3) +
+  geom_text_repel(size = 3, max.overlaps = 20) +  # Use geom_text_repel to avoid overlapping labels
+  labs(title = "", 
+       x = "Principal Component 1", 
+       y = "Principal Component 2") +
+  theme_minimal() +
+  scale_color_discrete(name = "Location")  # Optional: Customize color legend title
+
+### 22. Heterozygosity and inbreeding metrics were estimated from VCFtools: 
+
+# To generate heterozygosity data
+/apps/chpc/bio/vcftools/0.1.15/bin/vcftools --vcf Samples_long_filtered.vcf --het --out heterozygosity
+
+# Load necessary library
+library(ggplot2)
+library(ggrepel)
+library(readxl)
+library(dplyr)
+library(tidyverse)
+
+setwd("G:/Other computers/Lent laptop (Accer)/Documents/School_2024/GTK703/Genomic_diversity&structure")
+
+# Load the het file into a data frame
+het <- read.table("heterozygosity.het", header = TRUE)
+
+# Read in the metadata 
+metadata <- read_excel("Bronze_bream_metadata.xlsx")
+
+# Merge Fst data with metadata based on chromosome designations
+merged_data <- merge(het, metadata, by.x = "INDV", by.y = "Sample_ID")
+
+# Calculate overall observed heterozygosity
+O_HET <- 1 - sum(het$O.HOM.) / sum(het$N_SITES)
+
+# Calculate overall expected heterozygosity 
+E_HET <- 1 - sum(het$E.HOM.) / sum(het$N_SITES)
+
+# Calculate overall inbreeding coefficient
+F <- 1 - (O_HET / E_HET)
+
+# Calculate the given inbreeding f
+F_table <- sum(het$F)/35
+print(F_table)
+
+# Create a new data frame to store the results
+results <- data.frame(
+  Overall_Observed_Heterozygosity = O_HET,
+  Overall_Expected_Heterozygosity = E_HET,
+  Overall_Inbreeding_Coefficient = F
+)
+
+# Print the results
+print(results)
+
+
+# How to to calculate stats per location:
+
+# Calculate observed and expected heterozygosity per location
+location_stats <- merged_data %>%
+  group_by(Location) %>%  # Replace 'Location' with the actual column name in metadata
+  summarise(
+    Observed_Heterozygosity = 1 - sum(O.HOM.) / sum(N_SITES),
+    Expected_Heterozygosity = 1 - sum(E.HOM.) / sum(N_SITES),
+    Inbreeding_Coefficient = 1 - (Observed_Heterozygosity / Expected_Heterozygosity)
+  )
+
+# Print the location statistics
+print(location_stats)
+
+# How to plot the stats per location:
+
+# Calculate observed and expected heterozygosity per location
+location_stats <- merged_data %>%
+  group_by(Location) %>%  # Replace 'Location' with the actual column name in metadata
+  summarise(
+    Observed_Heterozygosity = 1 - sum(O.HOM.) / sum(N_SITES),
+    Expected_Heterozygosity = 1 - sum(E.HOM.) / sum(N_SITES),
+    Inbreeding_Coefficient = 1 - (Observed_Heterozygosity / Expected_Heterozygosity),
+    .groups = 'drop'  # To avoid grouping issues in later steps
+  )
+
+# Calculate overall averages
+overall_stats <- location_stats %>%
+  summarise(
+    Location = "Overall",
+    Observed_Heterozygosity = mean(Observed_Heterozygosity),
+    Expected_Heterozygosity = mean(Expected_Heterozygosity),
+    Inbreeding_Coefficient = mean(Inbreeding_Coefficient)
+  )
+
+# Combine location stats with overall averages
+combined_stats <- bind_rows(location_stats, overall_stats)
+
+# Create a long format data frame for plotting
+long_stats <- combined_stats %>%
+  pivot_longer(cols = c(Observed_Heterozygosity, Expected_Heterozygosity, Inbreeding_Coefficient),
+               names_to = "Statistic",
+               values_to = "Value")
+
+# Plotting the results
+ggplot(long_stats, aes(x = Location, y = Value, fill = Statistic)) +
+  geom_boxplot() +
+  theme_minimal() +
+  labs(title = "Heterozygosity and Inbreeding Coefficient by Location",
+       x = "Location",
+       y = "Value") +
+  scale_fill_brewer(palette = "Set1") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+
+### 23. FST was calculated across the genome with VCFtools in different ways:
+
+# How to generate windowed FSt across the genome (The .txt files each contain all the individual names for that sampling location)
+/apps/chpc/bio/vcftools/0.1.15/bin/vcftools --vcf Samples_long_filtered.vcf \
+--weir-fst-pop Birha.txt \
+--weir-fst-pop Dwesa.txt \
+--weir-fst-pop Hamburg.txt \
+--weir-fst-pop Kasouga.txt \
+--weir-fst-pop Kleinemonde.txt \
+--weir-fst-pop Port_Alfred.txt \
+--weir-fst-pop Trafalgar.txt \
+--fst-window-size 100000 \
+--fst-window-step 10000 \
+--out fst_results_window
+
+# How to generate FST across the genome for every SNP
+/apps/chpc/bio/vcftools/0.1.15/bin/vcftools --vcf Samples_long_filtered.vcf \
+--weir-fst-pop Birha.txt \
+--weir-fst-pop Dwesa.txt \
+--weir-fst-pop Hamburg.txt \
+--weir-fst-pop Kasouga.txt \
+--weir-fst-pop Kleinemonde.txt \
+--weir-fst-pop Port_Alfred.txt \
+--weir-fst-pop Trafalgar.txt \
+--out fst_results
+
+# How to generate FST across the genome for every SNP with new location assignments 
+/apps/chpc/bio/vcftools/0.1.15/bin/vcftools --vcf Samples_long_filtered.vcf \
+--weir-fst-pop BAH.txt \
+--weir-fst-pop Dwesa.txt \
+--weir-fst-pop KPK.txt \
+--weir-fst-pop Trafalgar.txt \
+--out fst_results_new_pop
+
+# How to generate pairwise FST across the genome between every location with a loop 
+#!/bin/bash
+
+# Define the populations
+populations=("BAH" "Dwesa" "KPK" "Trafalgar")
+
+# Loop through each unique pair of populations
+for i in "${!populations[@]}"; do
+    for j in $(seq $((i + 1)) ${#populations[@]}); do
+        pop1=${populations[i]}
+        pop2=${populations[j-1]}
+
+        # Create a unique output name based on population names
+        output_name="fst_${pop1}_${pop2}"
+
+        # Run vcftools for the pairwise comparison
+        /apps/chpc/bio/vcftools/0.1.15/bin/vcftools --vcf Samples_long_02_filter.vcf \
+        --weir-fst-pop "${pop1}.txt" \
+        --weir-fst-pop "${pop2}.txt" \
+        --out "$output_name"
+    done
+done
+
+# Load necessary libraries
+install.packages("ggplot2")  # Uncomment if ggplot2 is not installed
+library(ggplot2)
+library(readxl)
+
+# Set working directory
+setwd("/mnt/lustre/users/ejule/Bronze_Bream_Project/Genomic_diversity&structure")
+setwd("G:/Other computers/Lent laptop (Accer)/Documents/School_2024/GTK703/Genomic_diversity&structure")
+
+# Read in the Fst results file
+fst_data <- read.table("fst_results.windowed.weir.fst", header = TRUE)
+
+# Read in the metadata for chromosome designations
+metadata <- read_excel("Chromosomal_designation.xlsx")
+
+# Merge Fst data with metadata based on chromosome designations
+merged_data <- merge(fst_data, metadata, by.x = "CHROM")
+
+# Create a new column for SNP positions relative to chromosomes
+merged_data$SNP_Position <- with(merged_data, BIN_START + (BIN_END - BIN_START) / 2)
+
+Fst_plot <- ggplot(merged_data, aes(x = as.factor(Number), y = WEIR_AND_COCKERHAM_FST)) +  # Use SNP_Position for continuous x-axis
+  geom_point(aes(color = as.factor(Number)), size = 1, alpha = 0.6) + 
+  labs(title = "Manhattan Plot of Fst Across the Genome", # 
+       x = "Chromosomes",
+       y = "Fst")  +
+  ylim(0, 1) +  # Set y-axis limits from 0 to 1
+  theme_minimal() +
+  scale_color_discrete(name = "Chromosome Number")  # Optional: Customize color legend title
+
+# Windowed Fst plot with chromosomes separated and filled WITHOUT SCALE adjustment: 
+Fst_plot <- ggplot(merged_data, aes(x = SNP_Position, y = WEIGHTED_FST)) + 
+  geom_point(aes(color = as.factor(Number)), size = 1, alpha = 0.6) + 
+  labs(title = "Manhattan Plot of Fst Across the Genome", x = "SNP Position", y = "Weighted Fst") +
+  theme_minimal() + 
+  theme(
+    panel.spacing.x = unit(0.1, "lines"),  # Adjust horizontal spacing of gaps between columns 
+    panel.spacing.y = unit(0.1, "lines"),  # Adjust vertical spacing of gaps between columns 
+    axis.text.x = element_blank(),
+    plot.background = element_rect(fill = "white"), 
+    panel.grid.major = element_blank(),               
+    panel.grid.minor = element_blank()                
+  ) +      
+  scale_color_discrete(name = "Chromosome Number") +
+  facet_wrap(~ Number, ncol = 24)  # The ncol specifies that each panel is shared on the x-axis  
+
+# Create the Manhattan plot WITHOUT CHROMOSOMAL designation
+Fst_plot <- ggplot(merged_data, aes(x = POS, y = WEIR_AND_COCKERHAM_FST)) +  # Assuming SNP_Position is defined
+  geom_point(color = 'black', size = 1, alpha = 0.6) +  # Set all points to black
+  labs(title = "Manhattan Plot of Fst Across the Genome",
+       x = "SNP Position",
+       y = "Fst")  +
+  ylim(0, 1) +  # Set y-axis limits from 0 to 1
+  theme_minimal() + theme(axis.text.x = element_blank(),
+    plot.background = element_rect(fill = "white"),  # Set the plot background to white
+    panel.background = element_rect(fill = "white"), # Set the panel background to white
+    panel.grid.major = element_blank(),               # Remove major gridlines
+    panel.grid.minor = element_blank()                # Remove minor gridlines
+  )
+
+# Fst plot with chromosomes separated and filled: 
+Fst_plot <- ggplot(merged_data, aes(x = POS, y = WEIR_AND_COCKERHAM_FST)) + 
+  geom_point(aes(color = as.factor(Number)), size = 1, alpha = 0.6) + 
+  labs(title = "Manhattan Plot of Fst Across the Genome", x = "Position", y = "Fst") +
+  ylim(0, 1) +  # Set y-axis limits from 0 to 1 
+  theme_minimal() + 
+  theme(
+    panel.spacing.x = unit(0.1, "lines"),  # Adjust horizontal spacing of gaps between columns 
+    panel.spacing.y = unit(0.1, "lines"),  # Adjust vertical spacing of gaps between columns 
+    axis.text.x = element_blank(),
+    plot.background = element_rect(fill = "white"), 
+    panel.grid.major = element_blank(),               
+    panel.grid.minor = element_blank()                
+  ) +      
+  scale_color_discrete(name = "Chromosome Number") +
+  facet_wrap(~ Number, ncol = 24)  # The ncol specifies that each panel is shared on the x-axis  
+  
+# Create the plot, replacing negative FST values with zero directly in aes()
+Fst_plot <- ggplot(merged_data, aes(x = POS, y = ifelse(WEIR_AND_COCKERHAM_FST < 0, 0, WEIR_AND_COCKERHAM_FST))) +  
+  geom_point(color = 'black', size = 1, alpha = 0.6) +  # Set all points to black
+  labs(title = "Manhattan Plot of Fst Across the Genome",
+       x = "SNP Position",
+       y = "Fst") +
+  ylim(0, 1) +  # Set y-axis limits from 0 to 1
+  theme_minimal() + 
+  theme(axis.text.x = element_blank(),
+        plot.background = element_rect(fill = "white"),  # Set the plot background to white
+        panel.background = element_rect(fill = "white"), # Set the panel background to white
+        panel.grid.major = element_blank(),               # Remove major gridlines
+        panel.grid.minor = element_blank()                # Remove minor gridlines
+  )
+
+print(Fst_plot)
+view(Fst_plot)
+
+# Save the plot as a PDF
+ggsave("fst_3pop_vs_Trafalgar_manhattan_plot.png", plot = Fst_plot, width = 20, height = 8)
+
+# Print the plot
+print(Fst_plot)
+
+### 24. Highgrading of SNP data was done:
+
+# Filtering for high Fst snps manually:
+library(qqman)
+
+setwd("G:/Other computers/Lent laptop (Accer)/Documents/School_2024/GTK703/Genomic_diversity&structure")
+
+# load the dataset
+fst <- read.table("name_of_fst_results_file.weir.fst",sep='\t',header=TRUE)
+
+# Remove rows with NA valuess
+fst <- fst[complete.cases(fst), ]  
+# Calculate the 95th percentile threshold
+threshold <- quantile(fst$WEIR_AND_COCKERHAM_FST, 0.95)
+# Create a SNP index
+SNP <- 1:nrow(fst)
+mydf <- data.frame(SNP, fst)
+# Get a list of SNPs with FST values above the 95% threshold
+significant_snps <- mydf[mydf$WEIR_AND_COCKERHAM_FST >= threshold, c("CHROM", "POS")]
+# Print significant SNPs to a text file
+write.table(significant_snps, file = "95_quantile_snps.txt", sep = "\t", row.names = FALSE, col.names = TRUE, quote = FALSE) #Remove header row if necessary
+
+# Separation by chromosome
+
+# Load necessary package
+library(dplyr)
+
+# Step 1: Read the data
+data <- read.table("95_quantile_snps.txt", header = FALSE, col.names = c("CHROM", "Position"))
+
+# Step 2: Filter data for specific chromosomes
+filtered_data <- data %>%
+  filter(CHROM %in% c("LR537126.1", "LR537127.1", "LR537129.1", "LR537135.1", "LR537140.1")) # Names of the chromosomes in the file
+
+# Step 3: Save the filtered data to a new file
+write.table(filtered_data, "95_quantile_CHR_Fst.txt", sep = "\t", row.names = FALSE, col.names = TRUE, quote = FALSE)
+
+# Ensure that VCF file is bgzipped in for BCFtolls filtering:
+/apps/chpc/bio/htslib/1.20/bin/bgzip Samples_long_final.vcf
+/apps/chpc/bio/bcftools/1.9/bin/bcftools index Samples_long_final.vcf.gz
+/apps/chpc/bio/bcftools/1.9/bin/bcftools view -R 95_quantile_snps.txt Samples_long_final.vcf.gz -o fst_filtered_output.vcf
+
+### 25. The process of (24) was done with Fst data obtained per sampling site and per geographically close grouping for highly divergent SNPs across the genome and with selected chromosomes
